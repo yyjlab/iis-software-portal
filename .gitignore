@@ -1,0 +1,12 @@
+/bin/
+/obj/
+/publish/
+/.vs/
+*.user
+
+# 本机配置和临时文件
+/appsettings.json
+/appsettings.*.json
+!/appsettings.example.json
+/.codex-work/
+/outputs/

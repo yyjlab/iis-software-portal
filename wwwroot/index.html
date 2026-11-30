@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>内网软件中心</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">WFQ <span>软件中心</span></a>
+    <a class="admin-link" href="/admin.html">管理后台</a>
+  </header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">INTRANET SOFTWARE LIBRARY</p>
+      <h1>需要什么软件？</h1>
+      <p>搜索名称、中文或拼音，找到后直接下载。</p>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24"><path d="m21 21-4.4-4.4m2.4-5.1a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"/></svg>
+        <input id="search" autocomplete="off" placeholder="搜索软件，例如：钉钉、dingding、dd">
+        <button id="clear" hidden>×</button>
+        <div id="suggestions" class="suggestions" hidden></div>
+      </div>
+    </section>
+    <section class="library">
+      <nav id="crumbs" class="crumbs"></nav>
+      <div class="section-title">
+        <div><h2 id="title">全部软件</h2><p id="summary">正在读取软件目录…</p></div>
+        <button id="refresh" class="ghost">刷新</button>
+      </div>
+      <div id="grid" class="grid"></div>
+      <div id="empty" class="empty" hidden><strong>没有找到相关软件</strong><span>换一个名称或拼音试试</span></div>
+    </section>
+  </main>
+  <footer>仅供内网使用 · 软件安装前请确认来源</footer>
+  <script src="/app.js"></script>
+</body>
+</html>
