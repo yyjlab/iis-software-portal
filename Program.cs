@@ -5,17 +5,34 @@ using System.Security.Cryptography;
 using System.Text;
 using TinyPinyin;
 
-var builder = WebApplication.CreateBuilder(args);
+var cleanupOnly = args is ["--cleanup-temporary-cabinet"];
+var builder = WebApplication.CreateBuilder(cleanupOnly ? [] : args);
 var root = Path.GetFullPath(builder.Configuration["SoftwareLibrary:RootPath"] ?? @"D:\share\soft");
 var resultLimit = builder.Configuration.GetValue("SoftwareLibrary:SearchResultLimit", 100);
 var maxUploadMb = builder.Configuration.GetValue("SoftwareLibrary:MaxUploadSizeMB", 2048L);
 builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = maxUploadMb * 1024 * 1024);
+builder.Services.AddFileCabinet(builder.Configuration);
+builder.Services.AddSingleton(sp => new TemporaryCabinet(builder.Configuration,
+    builder.Environment.ContentRootPath, root, sp.GetRequiredService<ILogger<TemporaryCabinet>>()));
+builder.Services.AddHostedService<TemporaryCabinet.Cleaner>();
 
 var app = builder.Build();
+if (cleanupOnly)
+{
+    var cabinet = app.Services.GetRequiredService<TemporaryCabinet>();
+    Environment.ExitCode = !cabinet.Enabled ? 2 : cabinet.Sweep() ? 0 : 1;
+    return;
+}
 var mime = new FileExtensionContentTypeProvider();
 var sessions = new ConcurrentDictionary<string, DateTimeOffset>();
 
 app.UseDefaultFiles();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.Equals("/file-cabinet.html", StringComparison.OrdinalIgnoreCase))
+        context.Response.Headers.ContentSecurityPolicy = "frame-ancestors 'none'";
+    await next(context);
+});
 app.UseStaticFiles();
 
 app.MapGet("/api/browse", (string? path) =>
@@ -74,7 +91,12 @@ app.MapPost("/api/admin/login", (LoginRequest login, HttpResponse response) =>
         return Results.Unauthorized();
     var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
     sessions[token] = DateTimeOffset.UtcNow.AddHours(8);
-    response.Cookies.Append("soft_admin", token, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Strict, MaxAge = TimeSpan.FromHours(8) });
+    // Cookies are shared across ports on the same host; keep the session off SFTPGo upload requests.
+    response.Cookies.Delete("soft_admin", new CookieOptions { Path = "/" });
+    response.Cookies.Append("soft_admin", token, new CookieOptions
+    {
+        Path = "/api/admin", HttpOnly = true, SameSite = SameSiteMode.Strict, MaxAge = TimeSpan.FromHours(8)
+    });
     return Results.Ok(new { ok = true });
 });
 
@@ -106,6 +128,8 @@ app.MapPost("/api/admin/folder", (HttpRequest request, FolderRequest data) =>
     return Results.Ok(new { ok = true });
 });
 
+app.MapFileCabinet(IsAdmin);
+TemporaryCabinet.Map(app, IsAdmin);
 app.MapFallbackToFile("index.html");
 app.Run();
 

@@ -1,4 +1,122 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>软件管理</title><link rel="stylesheet" href="/styles.css"></head>
-<body class="login-page"><form id="login" class="login-card"><a class="brand" href="/">WFQ <span>软件中心</span></a><h1>管理后台</h1><p>登录后可以上传软件并创建目录。</p><div class="field"><label>管理员账号</label><input id="username" autocomplete="username" required></div><div class="field"><label>密码</label><input id="password" type="password" autocomplete="current-password" required></div><p id="message" class="error"></p><button class="primary">登录</button></form>
-<section id="panel" class="login-card" hidden><a class="brand" href="/">WFQ <span>软件管理</span></a><h1>上传软件</h1><p>文件将保存到指定的相对目录；同名文件不会覆盖。</p><div class="field"><label>目标目录（留空表示根目录）</label><input id="path" placeholder="例如：办公软件"></div><div class="field"><label>选择文件</label><input id="files" type="file" multiple></div><button id="upload" class="primary">开始上传</button><hr><div class="field"><label>在目标目录中新建文件夹</label><input id="folderName" placeholder="输入文件夹名称"></div><button id="createFolder" class="ghost" type="button">新建文件夹</button><p id="status"></p></section><script src="/admin.js"></script></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>管理后台 · WFQ</title>
+  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/file-cabinet.css?v=3">
+  <script src="/admin.js?v=4" type="module"></script>
+</head>
+<body class="admin-page">
+  <header class="topbar">
+    <a class="brand" href="/">WFQ <span>软件中心</span></a>
+    <a class="admin-home" href="/">← 返回首页</a>
+  </header>
+  <main class="admin-main">
+    <form id="login" class="login-card">
+      <h1>管理后台</h1>
+      <div class="field"><label for="username">管理员账号</label><input id="username" autocomplete="username" required></div>
+      <div class="field"><label for="password">密码</label><input id="password" type="password" autocomplete="current-password" required></div>
+      <p id="message" class="error" role="status"></p>
+      <button class="primary" id="login-submit">登录</button>
+    </form>
+    <div id="panel" hidden>
+      <h1 class="admin-title">管理后台</h1>
+      <div class="admin-grid">
+        <div class="admin-tools">
+        <div class="admin-tray">
+          <section class="admin-card" aria-labelledby="software-title">
+            <h2 id="software-title">上传软件</h2>
+            <div class="field"><label for="path">目标目录（留空表示根目录）</label><input id="path" placeholder="例如：办公软件"></div>
+            <div class="field"><label for="files">选择文件</label><input id="files" type="file" multiple></div>
+            <button id="upload" class="primary" type="button">开始上传</button>
+            <div class="field admin-folder"><label for="folderName">在目标目录中新建文件夹</label><input id="folderName" placeholder="输入文件夹名称"></div>
+            <button id="createFolder" class="ghost" type="button">新建文件夹</button>
+            <p id="status" class="admin-status" role="status"></p>
+          </section>
+        </div>
+        <div class="admin-tray">
+          <section class="admin-card" aria-labelledby="temporary-title">
+            <div class="admin-section-heading">
+              <h2 id="temporary-title">内网临时共享</h2>
+              <button id="cabinet-refresh" class="ghost" type="button">刷新</button>
+            </div>
+            <form id="retention-form" hidden>
+              <label for="retention">新内容保留</label>
+              <input id="retention" type="number" min="1" max="10080" step="1" required>
+              <span>分钟</span>
+              <button id="retention-save" class="primary" type="submit">保存</button>
+            </form>
+            <p id="cabinet-status" class="admin-status" role="status"></p>
+            <ul id="cabinet-items" class="admin-items" aria-label="临时共享内容"></ul>
+            <p id="cabinet-empty" class="admin-empty" hidden>暂无共享内容</p>
+          </section>
+        </div>
+        </div>
+        <section id="external-intake" class="admin-intake" aria-labelledby="intake-title">
+          <div class="admin-section-heading intake-heading">
+            <h2 id="intake-title">外部专属收件</h2>
+            <button id="intake-refresh" class="ghost" type="button">刷新收件</button>
+          </div>
+          <p id="intake-notice" class="admin-status" role="status"></p>
+          <div class="intake-grid">
+            <div class="admin-tray">
+              <section class="admin-card" aria-labelledby="intake-inbox-title">
+                <h3 id="intake-inbox-title">已收文件</h3>
+                <nav id="intake-path" class="intake-path" aria-label="当前收件目录"></nav>
+                <div class="intake-table">
+                  <table>
+                    <thead><tr><th scope="col">名称</th><th scope="col">大小</th><th scope="col">修改时间</th></tr></thead>
+                    <tbody id="intake-file-list"></tbody>
+                  </table>
+                </div>
+                <p id="intake-empty" class="admin-empty" hidden>目录内没有文件。</p>
+                <form id="intake-folder-form" class="intake-inline" hidden>
+                  <input id="intake-folder-name" aria-label="新文件夹名称" placeholder="新文件夹名称" maxlength="255" required>
+                  <button class="ghost">新建文件夹</button>
+                </form>
+              </section>
+            </div>
+            <div class="admin-tray">
+              <section class="admin-card" aria-labelledby="intake-create-title">
+                <h3 id="intake-create-title">新建收件链接</h3>
+                <form id="intake-link-form" class="intake-form">
+                  <fieldset id="intake-link-fields" disabled>
+                    <label>收件名称<input id="intake-link-name" maxlength="80" placeholder="例如：供应商报价" required></label>
+                    <div class="intake-form">
+                      <label for="intake-destination">保存目录</label>
+                      <div class="intake-inline">
+                        <input id="intake-destination" value="/" readonly>
+                        <button id="intake-use-folder" class="ghost" type="button">使用当前目录</button>
+                      </div>
+                    </div>
+                    <div class="intake-limits">
+                      <label>有效期（小时）<input id="intake-valid-hours" type="number" min="1" max="720" value="24" required></label>
+                      <label>投递上限（次）<input id="intake-max-files" type="number" min="1" max="10000" value="100" required></label>
+                    </div>
+                    <button class="primary">生成链接</button>
+                  </fieldset>
+                </form>
+                <div id="intake-link-result" class="intake-inline intake-result" hidden>
+                  <input id="intake-created-url" readonly aria-label="收件网址">
+                  <button id="intake-copy-created" class="ghost" type="button">复制链接</button>
+                </div>
+              </section>
+            </div>
+            <div class="admin-tray intake-wide">
+              <section class="admin-card" aria-labelledby="intake-links-title">
+                <h3 id="intake-links-title">收件链接</h3>
+                <p id="intake-no-links" class="admin-empty" hidden>暂无收件链接。</p>
+                <ul id="intake-link-list" class="intake-links"></ul>
+                <button id="intake-more-links" class="ghost" type="button" hidden>加载更多</button>
+              </section>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

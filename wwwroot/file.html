@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>文件柜 · WFQ</title>
+  <link rel="stylesheet" href="/temporary-cabinet.css?v=4">
+  <script src="/temporary-cabinet.js?v=4" defer></script>
+</head>
+<body>
+  <main class="cabinet-page">
+    <header class="cabinet-header">
+      <div>
+        <span id="expiry-badge" class="expiry-badge">内网共享</span>
+        <h1>文件柜</h1>
+      </div>
+      <a class="home-link" href="/">返回软件中心</a>
+    </header>
+    <p id="notice" class="notice" role="status" aria-live="polite"></p>
+    <div id="cabinet-workspace" hidden>
+      <div class="send-grid">
+        <div class="tray">
+          <section class="panel" aria-labelledby="file-title">
+            <h2 id="file-title">传文件</h2>
+            <div id="drop-area" class="drop-area">
+              <button id="choose-files" type="button" class="pill">选文件</button>
+              <p id="file-hint">也可以拖到这里</p>
+            </div>
+            <input id="file-input" type="file" multiple hidden>
+            <div id="transfer" class="transfer" hidden>
+              <label id="transfer-label" for="upload-progress"></label>
+              <progress id="upload-progress" max="100" value="0"></progress>
+            </div>
+          </section>
+        </div>
+        <div class="tray">
+          <section class="panel" aria-labelledby="text-title">
+            <h2 id="text-title">发文字</h2>
+            <form id="text-form">
+              <input id="text-subject" type="text" maxlength="80" placeholder="标题（选填）" aria-label="文本标题（选填）">
+              <textarea id="text-input" aria-label="要发送的文字" placeholder="粘贴文字、YAML、Markdown 或 JSON" rows="6" spellcheck="false" required></textarea>
+              <div class="compose-actions">
+                <select id="text-format" aria-label="文字格式">
+                  <option value="auto">自动识别</option>
+                  <option value="text">纯文本</option>
+                  <option value="yaml">YAML</option>
+                  <option value="markdown">Markdown</option>
+                  <option value="json">JSON</option>
+                </select>
+                <button id="send-text" type="submit" class="pill">发送文字</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+      <div class="reading-grid">
+        <div class="tray">
+          <section class="panel" aria-labelledby="shared-title">
+            <div class="section-heading">
+              <h2 id="shared-title">共享内容</h2>
+              <button id="refresh-items" type="button" class="quiet">刷新</button>
+            </div>
+            <div id="shared-items">
+              <section id="text-group" class="item-group" aria-labelledby="text-group-title" hidden>
+                <h3 id="text-group-title">文本</h3>
+                <ul id="shared-texts" class="shared-items"></ul>
+              </section>
+              <section id="file-group" class="item-group" aria-labelledby="file-group-title" hidden>
+                <h3 id="file-group-title">其他文件</h3>
+                <ul id="shared-files" class="shared-items"></ul>
+              </section>
+            </div>
+            <p id="empty-items" class="muted">暂无共享内容。</p>
+          </section>
+        </div>
+        <div id="preview-tray" class="tray">
+          <section class="panel preview-panel" aria-labelledby="preview-title">
+            <div class="section-heading">
+              <h2 id="preview-title">文本预览</h2>
+              <span id="preview-format" class="format-badge" hidden></span>
+            </div>
+            <p id="preview-state" class="muted preview-state" role="status">选择一条文本，在这里查看全文。</p>
+            <div id="code-frame" class="code-frame" hidden>
+              <div class="code-head">
+                <span id="preview-name"></span>
+                <div class="code-actions">
+                  <button id="expand-text" class="copy-button" type="button" aria-controls="preview-scroll" aria-expanded="false">展开全文</button>
+                  <button id="save-text" class="copy-button" type="button">下载原文</button>
+                  <button id="copy-text" class="copy-button" type="button">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+                    <span id="copy-label">复制</span>
+                  </button>
+                </div>
+              </div>
+              <pre id="preview-scroll" tabindex="0" aria-label="文本全文"><code id="preview-code"></code></pre>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
