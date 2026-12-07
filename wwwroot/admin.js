@@ -1,6 +1,6 @@
 "use strict";
 
-import { refreshIntake, resetIntake, setIntakeUnauthorized } from "./file-cabinet.js?v=3";
+import { refreshIntake, resetIntake, setIntakeUnauthorized } from "./file-cabinet.js?v=4";
 
 const byId = id => document.getElementById(id);
 const login = byId("login");
@@ -10,6 +10,7 @@ const cabinetStatus = byId("cabinet-status");
 const items = byId("cabinet-items");
 const retention = byId("retention");
 const cabinetApi = "/api/admin/temporary-cabinet";
+const vaultApi = "/api/admin/encrypted-cabinet";
 const json = { "Content-Type": "application/json" };
 const mutation = { ...json, "X-WFQ-Cabinet": "1" };
 const dateTime = new Intl.DateTimeFormat("zh-CN", { dateStyle: "short", timeStyle: "short" });
@@ -18,6 +19,7 @@ function requireLogin() {
     login.hidden = false;
     panel.hidden = true;
     items.replaceChildren();
+    byId("vault-admin-items").replaceChildren();
     resetIntake();
     byId("message").textContent = "登录已过期，请重新登录。";
 }
@@ -53,7 +55,7 @@ login.onsubmit = async event => {
         }, "登录失败，请检查账号和密码。");
         byId("password").value = "";
         showDashboard();
-        await Promise.all([refreshCabinet(), refreshIntake()]);
+        await Promise.all([refreshCabinet(), refreshIntake(), refreshVault()]);
     } catch (error) { message.textContent = error.message; }
     finally { submit.disabled = false; }
 };
@@ -150,12 +152,71 @@ byId("retention-form").onsubmit = async event => {
     finally { save.disabled = false; }
 };
 
-// A valid cookie also works when returning from the legacy private intake page.
-fetch(cabinetApi + "/items", { cache: "no-store" }).then(async response => {
-    if (!response.ok) return;
-    const data = await response.json();
-    if (login.hidden || byId("login-submit").disabled) return;
+async function refreshVault() {
+    const refresh = byId("vault-admin-refresh");
+    const status = byId("vault-admin-status");
+    const list = byId("vault-admin-items");
+    refresh.disabled = true;
+    status.textContent = "";
+    try {
+        const data = await action(vaultApi + "/items", {}, "无法读取加密柜。");
+        byId("vault-admin-minutes").value = data.retentionMinutes;
+        byId("vault-admin-form").hidden = false;
+        list.replaceChildren(...data.items.map(item => {
+            const row = document.createElement("li");
+            const info = document.createElement("div"), name = document.createElement("strong"), meta = document.createElement("small");
+            const remove = document.createElement("button");
+            name.textContent = item.files.map(file => file.name).concat(item.hasText ? ["文字"] : []).join("、");
+            meta.textContent = dateTime.format(new Date(item.expiresAt)) + " 到期";
+            info.append(name, meta);
+            remove.type = "button";
+            remove.className = "admin-delete";
+            remove.textContent = "删除";
+            remove.onclick = async () => {
+                if (!window.confirm("删除这次发送？原口令将不能再取件。")) return;
+                remove.disabled = true;
+                try {
+                    await action(vaultApi + "/items/" + encodeURIComponent(item.id), {
+                        method: "DELETE", headers: mutation
+                    }, "删除失败。");
+                    row.remove();
+                    byId("vault-admin-empty").hidden = list.childElementCount > 0;
+                    status.textContent = "已删除。";
+                } catch (error) { status.textContent = error.message; remove.disabled = false; }
+            };
+            row.append(info, remove);
+            return row;
+        }));
+        byId("vault-admin-empty").hidden = data.items.length > 0;
+    } catch (error) {
+        status.textContent = error.message;
+        byId("vault-admin-form").hidden = true;
+        byId("vault-admin-empty").hidden = true;
+        list.replaceChildren();
+    } finally { refresh.disabled = false; }
+}
+
+byId("vault-admin-refresh").onclick = refreshVault;
+byId("vault-admin-form").onsubmit = async event => {
+    event.preventDefault();
+    const button = byId("vault-admin-save"), input = byId("vault-admin-minutes"), status = byId("vault-admin-status");
+    button.disabled = true;
+    try {
+        const result = await action(vaultApi + "/settings", {
+            method: "PUT", headers: mutation, body: JSON.stringify({ retentionMinutes: input.valueAsNumber })
+        }, "保存失败。");
+        input.value = result.retentionMinutes;
+        status.textContent = "已保存，仅对新内容生效。";
+    } catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; }
+};
+
+// Restore the dashboard if either cabinet confirms the current administrator cookie.
+(async () => {
+    const current = await fetch(cabinetApi + "/items", { cache: "no-store" });
+    const other = current.ok ? null : await fetch(vaultApi + "/items", { cache: "no-store" });
+    if ((!current.ok && !other?.ok) || login.hidden || byId("login-submit").disabled) return;
     showDashboard();
-    showItems(data);
-    await refreshIntake();
-}).catch(() => {});
+    if (current.ok) showItems(await current.json());
+    await Promise.all([refreshIntake(), refreshVault()]);
+})().catch(() => {});

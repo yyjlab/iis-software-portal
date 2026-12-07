@@ -5,17 +5,31 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>文件柜 · WFQ</title>
-  <link rel="stylesheet" href="/temporary-cabinet.css?v=4">
-  <script src="/temporary-cabinet.js?v=4" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=6">
+  <link rel="stylesheet" href="/temporary-cabinet.css?v=5">
+  <link rel="stylesheet" href="/cabinet-batch.css?v=1">
+  <script src="/temporary-cabinet.js?v=5" type="module"></script>
 </head>
 <body>
+  <header class="topbar">
+    <a class="brand" href="/">WFQ <span>软件中心</span></a>
+    <nav class="topbar-tools" aria-label="网站工具">
+      <a class="cabinet-entry" href="/file.html" aria-current="page">
+        <span class="cabinet-entry-icon"><svg aria-hidden="true"><use href="/cabinet-icons.svg#cabinet"/></svg></span>
+        <span>文件柜</span>
+      </a>
+      <a class="cabinet-entry vault-entry" href="/vault.html">
+        <span class="cabinet-entry-icon"><svg aria-hidden="true"><use href="/cabinet-icons.svg#vault"/></svg></span>
+        <span>加密柜</span>
+      </a>
+    </nav>
+  </header>
   <main class="cabinet-page">
     <header class="cabinet-header">
       <div>
         <span id="expiry-badge" class="expiry-badge">内网共享</span>
         <h1>文件柜</h1>
       </div>
-      <a class="home-link" href="/">返回软件中心</a>
     </header>
     <p id="notice" class="notice" role="status" aria-live="polite"></p>
     <div id="cabinet-workspace" hidden>
@@ -60,6 +74,14 @@
             <div class="section-heading">
               <h2 id="shared-title">共享内容</h2>
               <button id="refresh-items" type="button" class="quiet">刷新</button>
+            </div>
+            <div class="cabinet-list-tools" id="shared-tools" hidden>
+              <input type="search" maxlength="120" aria-label="搜索共享内容" placeholder="搜索文件名或文本标题">
+              <div class="cabinet-batch-actions">
+                <button type="button" class="cabinet-batch-action">全选结果</button>
+                <a class="cabinet-batch-action" aria-disabled="true" download>批量下载</a>
+                <span class="cabinet-batch-count" role="status"></span>
+              </div>
             </div>
             <div id="shared-items">
               <section id="text-group" class="item-group" aria-labelledby="text-group-title" hidden>

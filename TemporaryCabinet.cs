@@ -103,6 +103,7 @@ internal sealed class TemporaryCabinet
             cabinet.AppendChunk(id, offset, request, ct));
         api.MapPost("/uploads/{id}/cancel", (string id, TemporaryCabinet cabinet) => cabinet.CancelUpload(id));
         api.MapGet("/items/{id}/file", (TemporaryCabinet cabinet, string id) => cabinet.Download(id));
+        api.MapGet("/batch", (TemporaryCabinet cabinet, HttpContext http) => cabinet.DownloadBatch(http));
         api.MapGet("/items/{id}/text", (TemporaryCabinet cabinet, string id, CancellationToken ct) => cabinet.ReadText(id, ct));
     }
 
@@ -115,6 +116,7 @@ internal sealed class TemporaryCabinet
             serverTime = now,
             retentionMinutes = RetentionMinutes(),
             chunkBytes = ChunkBytes,
+            maxBatchEntries = CabinetZip.MaxEntries,
             maxFileBytes = DirectRequestBytes,
             maxTextBytes = TextLimit
         });
@@ -381,12 +383,51 @@ internal sealed class TemporaryCabinet
         if (entry is null || entry.IsText) return Error("文件不存在或已到期。", 404);
         try
         {
-            var stream = new FileStream(DataPath(id), FileMode.Open, FileAccess.Read,
-                FileShare.Read | FileShare.Delete, 65536, true);
+            var stream = OpenPayload(id);
             return Results.File(stream, "application/octet-stream", entry.Name, enableRangeProcessing: true);
         }
         catch (FileNotFoundException) { return Error("文件已到期。", 404); }
         catch (DirectoryNotFoundException) { return Error("文件已到期。", 404); }
+    }
+
+    private FileStream OpenPayload(string id) => new(DataPath(id), FileMode.Open, FileAccess.Read,
+        FileShare.Read | FileShare.Delete, 65536, true);
+
+    private IResult DownloadBatch(HttpContext http)
+    {
+        var ids = http.Request.Query["id"];
+        if (ids.Count is < 2 or > CabinetZip.MaxEntries ||
+            ids.Any(id => id is null || !IsId(id)) ||
+            ids.Distinct(StringComparer.OrdinalIgnoreCase).Count() != ids.Count)
+            return Error($"请勾选 2–{CabinetZip.MaxEntries} 项不同的共享内容。");
+
+        return CabinetZip.Download(http, "文件柜-批量下载.zip", logger, sources =>
+        {
+            foreach (var id in ids)
+            {
+                if (ActiveEntry(id!) is not { } entry) return Error("部分共享内容已到期或被删除，请刷新后重试。", 404);
+                try
+                {
+                    var name = entry.IsText ? TextArchiveName(entry) : entry.Name;
+                    sources.Add(new CabinetZip.Source(name, OpenPayload(entry.Id)));
+                }
+                catch (FileNotFoundException) { return Error("部分共享内容已到期或被删除，请刷新后重试。", 404); }
+                catch (DirectoryNotFoundException) { return Error("部分共享内容已到期或被删除，请刷新后重试。", 404); }
+            }
+            return null;
+        });
+    }
+
+    private static string TextArchiveName(Entry entry)
+    {
+        var stem = entry.TextTitle ?? "共享文本";
+        var extension = entry.TextFormat switch
+        {
+            "yaml" => ".yaml", "markdown" => ".md", "json" => ".json", _ => ".txt"
+        };
+        var existing = Path.GetExtension(stem).ToLowerInvariant();
+        if (existing is ".txt" or ".yaml" or ".yml" or ".md" or ".markdown" or ".json") stem = stem[..^existing.Length];
+        return stem + extension;
     }
 
     private async Task<IResult> ReadText(string id, CancellationToken ct)

@@ -37,6 +37,8 @@
 .intake-table td:first-child { min-width: 76px; overflow-wrap: anywhere; }
 .intake-table td:not(:first-child) { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .intake-table td a { color: #2356ba; text-decoration: underline; text-underline-offset: 2px; }
+.intake-table th:last-child, .intake-table td:last-child { text-align: right; white-space: nowrap; }
+.intake-table .danger:hover:not(:disabled) { background: #ffe2e8; }
 .intake-links { list-style: none; padding: 0; margin: 0; }
 .intake-links .link-row { justify-content: space-between; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid #e9eff9; }
 .intake-links .link-row > div:first-child { min-width: 0; overflow-wrap: anywhere; }

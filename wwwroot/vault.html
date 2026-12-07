@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>加密柜 · WFQ</title>
+  <link rel="stylesheet" href="/styles.css?v=6">
+  <link rel="stylesheet" href="/vault.css?v=1">
+  <link rel="stylesheet" href="/cabinet-batch.css?v=1">
+  <script src="/vault.js?v=2" type="module"></script>
+</head>
+<body class="vault-page">
+  <header class="topbar">
+    <a class="brand" href="/">WFQ <span>软件中心</span></a>
+    <nav class="topbar-tools" aria-label="网站工具">
+      <a class="cabinet-entry" href="/file.html">
+        <span class="cabinet-entry-icon"><svg aria-hidden="true"><use href="/cabinet-icons.svg#cabinet"/></svg></span>
+        <span>文件柜</span>
+      </a>
+      <a class="cabinet-entry vault-entry" href="/vault.html" aria-current="page">
+        <span class="cabinet-entry-icon"><svg aria-hidden="true"><use href="/cabinet-icons.svg#vault"/></svg></span>
+        <span>加密柜</span>
+      </a>
+    </nav>
+  </header>
+  <main class="vault-main">
+    <div class="vault-heading"><h1>加密柜</h1><span id="vault-retention"></span></div>
+    <p id="vault-service" class="vault-error" role="status">正在连接加密柜…</p>
+    <div class="vault-columns">
+      <div class="vault-bezel">
+        <section class="vault-panel" aria-labelledby="vault-send-title">
+          <div class="vault-panel-top">
+            <h2 id="vault-send-title">发送</h2>
+            <div class="vault-code"><span>我的发送口令</span><output id="vault-code">···</output></div>
+          </div>
+          <form id="vault-send-form">
+            <fieldset id="vault-fields" disabled>
+              <label for="vault-text">分享文字 <span>（选填）</span></label>
+              <textarea id="vault-text" rows="3" placeholder="粘贴要发送的文字"></textarea>
+              <div class="vault-row">
+                <h3>发送文件</h3>
+                <label class="vault-picker"><input id="vault-files" type="file" multiple>添加文件</label>
+              </div>
+              <div id="vault-drop" class="vault-drop">也可将文件拖到这里</div>
+              <ul id="vault-selected" class="vault-list" aria-label="待发送文件" hidden></ul>
+              <div class="vault-row">
+                <p id="vault-send-status" role="status"></p>
+                <button id="vault-send" class="vault-primary" type="submit" disabled>发送</button>
+              </div>
+              <progress id="vault-progress" aria-label="上传进度" max="100" hidden></progress>
+            </fieldset>
+          </form>
+          <section aria-labelledby="vault-history-title">
+            <h3 id="vault-history-title">我的发送记录</h3>
+            <input id="vault-history-search" class="vault-history-search" type="search" maxlength="120" aria-label="搜索我的发送记录" placeholder="搜索我的发送记录" hidden>
+            <p id="vault-no-history">暂无发送记录</p>
+            <ul id="vault-history" class="vault-list"></ul>
+          </section>
+        </section>
+      </div>
+      <div class="vault-bezel">
+        <section class="vault-panel" aria-labelledby="vault-receive-title">
+          <div class="vault-panel-top"><h2 id="vault-receive-title">取件</h2></div>
+          <label for="vault-pickup-code">输入对方口令</label>
+          <input id="vault-pickup-code" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="输入 3 位口令，自动取件" aria-describedby="vault-pickup-error" disabled>
+          <p id="vault-pickup-error" class="vault-error" role="status"></p>
+          <div class="vault-row"><h3>收到的内容</h3><span id="vault-expires"></span></div>
+          <p id="vault-placeholder" class="vault-drop">口令正确后，文件会显示在这里</p>
+          <div id="vault-received-text" hidden>
+            <div class="vault-row"><strong>文字</strong><button id="vault-copy-text" type="button" class="vault-action">复制</button></div>
+            <pre id="vault-note"></pre>
+          </div>
+          <div class="cabinet-list-tools" id="vault-received-tools" hidden>
+            <input type="search" maxlength="120" aria-label="搜索本次收到的文件" placeholder="搜索本次收到的文件">
+            <div class="cabinet-batch-actions">
+              <button type="button" class="cabinet-batch-action">全选结果</button>
+              <a class="cabinet-batch-action" aria-disabled="true" download>批量下载</a>
+              <span class="cabinet-batch-count" role="status"></span>
+            </div>
+          </div>
+          <p id="vault-no-matches" class="vault-drop" hidden>没有匹配的文件。</p>
+          <ul id="vault-received" class="vault-list" aria-label="收到的文件"></ul>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

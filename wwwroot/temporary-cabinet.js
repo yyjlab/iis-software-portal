@@ -1,5 +1,7 @@
 "use strict";
 
+import { createBatchSelection } from "./cabinet-batch.js?v=1";
+
 const api = "/api/temporary-cabinet";
 const byId = id => document.getElementById(id);
 const workspace = byId("cabinet-workspace");
@@ -33,6 +35,11 @@ let uploading = false;
 let sending = false;
 let loadVersion = 0;
 let serverOffset = 0;
+const batch = createBatchSelection(byId("shared-tools"), list, keys => {
+    const query = new URLSearchParams();
+    keys.forEach(id => query.append("id", id));
+    return api + "/batch?" + query;
+}, showEmpty);
 
 function notice(message, error = false) {
     const box = byId("notice");
@@ -80,10 +87,12 @@ function guessFormat(text) {
     return /^ {0,3}(?:#{1,6}[ \t]+\S|>[ \t]+\S)|\[[^\]\r\n]+\]\([^\r\n)]+\)/m.test(firstLines) ? "markdown" : "text";
 }
 
-function showEmpty() {
-    byId("text-group").hidden = !textList.childElementCount;
-    byId("file-group").hidden = !fileList.childElementCount;
-    byId("empty-items").hidden = textList.childElementCount + fileList.childElementCount > 0;
+function showEmpty(query, count) {
+    byId("text-group").hidden = !textList.querySelector("li:not([hidden])");
+    byId("file-group").hidden = !fileList.querySelector("li:not([hidden])");
+    const empty = byId("empty-items");
+    empty.hidden = count > 0;
+    empty.textContent = query ? "没有匹配的共享内容。" : "暂无共享内容。";
 }
 
 function setBadge(element, format) {
@@ -250,7 +259,7 @@ function updateTimes() {
         }
     }
     if (selection?.expiry <= now) clearPreview("这条文本已到期。");
-    showEmpty();
+    batch.refresh(limits?.maxBatchEntries);
 }
 
 function makeRow(item) {
@@ -288,7 +297,7 @@ function makeRow(item) {
     meta.append(sizeLabel(item.size), " · ", timeLabel.format(Date.parse(item.createdAt)), " · ", time);
     info.append(heading, meta);
     const target = "/items/" + encodeURIComponent(item.id);
-    row.append(info);
+    row.append(batch.checkbox(item.id, itemName(item)), info);
     if (!item.isText) {
         const download = document.createElement("a");
         download.className = "quiet";

@@ -13,6 +13,7 @@ internal static class FileCabinet
     private const uint NonRegularMode = 0x8f280000; // Go io/fs ModeType bits in the SFTPGo API.
     private const string Shares = "api/v2/user/shares";
     private const string Directories = "api/v2/user/dirs";
+    private const string Files = "api/v2/user/files";
     private const string PublicShares = "web/client/pubshares/";
     private static readonly JsonSerializerOptions WireJson = new(JsonSerializerDefaults.Web)
     {
@@ -89,6 +90,7 @@ internal static class FileCabinet
         });
 
         api.MapGet("/items", ListItems);
+        api.MapPost("/items/delete", DeleteFile);
         api.MapPost("/folders", MakeFolder);
         api.MapGet("/links", ListLinks);
         api.MapPost("/links", CreateLink);
@@ -123,6 +125,36 @@ internal static class FileCabinet
         using var client = factory.CreateClient(ClientName);
         using var response = await Send(client, settings, HttpMethod.Post, WithPath(Directories, path), ct);
         return Results.Ok(new { path });
+    }
+
+    private static async Task<IResult> DeleteFile(IHttpClientFactory factory, Settings settings, DeleteRequest data, CancellationToken ct)
+    {
+        var path = data.Path;
+        if (!ValidPath(path) || path == "/" || data.ModifiedAt is null || data.Size < 0)
+            return Fail("删除的文件无效。");
+
+        var separator = path.LastIndexOf('/');
+        var parent = separator == 0 ? "/" : path[..separator];
+        var name = path[(separator + 1)..];
+        using var client = factory.CreateClient(ClientName);
+        using var listing = await Send(client, settings, HttpMethod.Get, WithPath(Directories, parent), ct);
+        var entries = await Read<DirEntry[]>(listing, ct);
+        var file = entries.FirstOrDefault(e => e.Name == name);
+        if (file is null || (file.Mode & NonRegularMode) != 0)
+            return Fail("文件不存在，或不是可删除的普通文件。", 404);
+        if (file.Size != data.Size || file.LastModified != data.ModifiedAt)
+            return Fail("文件已变化，请刷新列表后再确认删除。", 409);
+
+        // The directory API is recursive. Only use SFTPGo's single-file endpoint.
+        try
+        {
+            using var response = await Send(client, settings, HttpMethod.Delete, WithPath(Files, path), ct);
+        }
+        catch (UpstreamError error) when (error.Status == HttpStatusCode.Forbidden)
+        {
+            return Fail("SFTPGo 拒绝删除，请检查专用收件账号的 delete_files 和目录权限。", 403);
+        }
+        return Results.NoContent();
     }
 
     private static async Task<IResult> ListLinks(IHttpClientFactory factory, Settings settings, int? offset, CancellationToken ct)
@@ -175,7 +207,7 @@ internal static class FileCabinet
     {
         if (!ValidPath(path) || path == "/") return Fail("文件路径无效。");
         using var client = factory.CreateClient(ClientName);
-        using var response = await Send(client, settings, HttpMethod.Get, WithPath("api/v2/user/files", path), ct,
+        using var response = await Send(client, settings, HttpMethod.Get, WithPath(Files, path), ct,
             stream: true);
         var disposition = new ContentDispositionHeaderValue("attachment");
         disposition.SetHttpFileName(path[(path.LastIndexOf('/') + 1)..]);
@@ -261,6 +293,7 @@ internal static class FileCabinet
         public HttpStatusCode Status { get; } = status;
     }
     private sealed record DirEntry(string Name, uint Mode, long? Size, DateTimeOffset LastModified);
+    private sealed record DeleteRequest(string? Path, long? Size, DateTimeOffset? ModifiedAt);
     private sealed record Share(string Id, string Name, int Scope, string[] Paths, long ExpiresAt, int MaxTokens, int UsedTokens);
     private sealed record NewFolder(string Path, string Name);
     private sealed record NewLink(string? Name, string Path, int ValidHours, int MaxFiles);

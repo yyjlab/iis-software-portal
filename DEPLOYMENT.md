@@ -72,6 +72,18 @@ Register-ScheduledTask -TaskName 'WFQ-TemporaryCabinet-Cleanup' -Action $action 
 
 从内网电脑用无痕窗口打开 `/file.html`，发送一个文件和一段文字，确认能在同页下载或复制。到期后验证列表移除、原下载地址返回 404、文件从临时存储清除。服务器停止运行时不能删除磁盘文件，恢复运行后的下一次清理会补删。
 
+## 内网加密柜
+
+加密柜入口为 `/vault.html`。只有 HTTPS 下的内网客户端可使用，不要将该入口或加密柜 API 经公网代理转发到 IIS。外部专属收件继续用原 SFTPGo 入口。
+
+1. 在现有发布目录的配置中设置 `EncryptedCabinet:Enabled` 为 `true`。如果已有 `TemporaryCabinet:RootPath`，留空 `EncryptedCabinet:RootPath` 即可；否则填 IIS 服务器上的独立本地目录。程序创建 `wfq-encrypted-v1` 子目录，不使用软件库或普通文件柜的数据目录。
+2. 只给该站点的应用池账号和受信任的管理员访问加密柜存储目录。文件和索引使用 ASP.NET Core Data Protection 加密落盘，密钥在加密柜存储的 `keys` 子目录，Windows 下由本机 DPAPI 保护。不要移动或清空密钥目录；此版本只支持单站点工作进程共享此存储。
+3. 打开现有站点的 HTTPS 地址，在「管理后台 → 加密柜」设置保留时间。默认 30 分钟，从发送完成算起，修改只影响新发送。到期后立即拒绝取件和新下载，站点运行期间每 30 秒清理一次。若要求无人访问时也按时清理，需使该 IIS 应用常驻（应用池不因空闲停止，站点启用应用预加载）；否则应用停止期间不会删除磁盘文件，恢复运行后补清理。
+
+默认按直连客户端地址接受私有网段和本机，不信任请求自行提供的转发地址。有更严格的范围时，设置 `EncryptedCabinet:AllowedNetworks` 为允许的 CIDR 数组。仅本机测试可以临时设置 `EncryptedCabinet:AllowLoopbackHttp`，生产保持关闭。文件按 4 MiB 分块，不设固定单文件上限；每次最多 32 个文件，文字最多 1 MiB。
+
+验证时用普通窗口发送一个文件和一段文字，再用无痕窗口打开同一页面。无痕窗口左边不应看到普通窗口的发送记录；右边填对三位码后才显示文件名和下载。把下载地址直接复制到另一无痕会话时，应拒绝下载。三位码只有 1000 种，限速不能让它成为高强度认证；本功能不是端到端加密，也不适用于公网或高敏感资料。
+
 ## SFTPGo 私有收件
 
 文件柜只通过现有软件管理后台管理；投递使用 SFTPGo 入口。默认只接受 HTTPS 投递链接，可为隔离的公司内网显式启用 HTTP。直连 SFTPGo 时，上传流量不经过 IIS，不使用原软件库的目录、上传接口或大小限制。
@@ -79,7 +91,7 @@ Register-ScheduledTask -TaskName 'WFQ-TemporaryCabinet-Cleanup' -Action $action 
 ### 准备 SFTPGo
 
 1. 在接收电脑或专用 Windows 文件服务器（非域控）上，按 [SFTPGo Windows 安装说明](https://github.com/sftpgo/docs/blob/main/docs/installation.md#windows) 部署带安全更新的 [正式版](https://github.com/drakkan/sftpgo/releases)。不需要安装 Go SDK。本项目对接 2.7 系列。
-2. 创建专用收件用户，例如 `cabinet`。本地文件系统的主目录设为 `D:\文件柜`，只给 `list`、`download`、`upload`、`create_dirs` 权限，不给 `overwrite`、删除或创建链接权限。启用该用户的 API 密钥登录和无密码分享，并创建一把 **User** 范围、明确绑定到 `cabinet` 的 API 密钥，不要用管理员密钥。
+2. 创建专用收件用户，例如 `cabinet`。本地文件系统的主目录设为 `D:\文件柜`，授予 `list`、`download`、`upload`、`create_dirs`。若要从 IIS 后台删除已收文件，在该收件目录权限里额外勾选 `delete_files`，不授予 `delete_dirs`、通用 `delete` 或覆盖权限。启用该用户的 API 密钥登录和无密码分享，并创建一把 **User** 范围、明确绑定到 `cabinet` 的 API 密钥，不要用管理员密钥。
 3. 给 SFTPGo 服务账号仅授予收件目录及必要服务目录的权限，不在收件根目录下创建指向外部的目录联接或符号链接。把 `common.upload_mode` 设为 `1`，成功后再以正式文件名落盘；另外按剩余磁盘和业务需要设置该用户的总容量、文件数与 HTTP 单文件上限（`httpd.max_upload_file_size`）。
 4. 公网只放行收件所需路径：`GET /web/client/pubshares/{id}/upload`、`POST /web/client/pubshares/{id}/{name}` 和 `GET /static/…`；如需要，用代理配置中的实际前缀替换示例。公网入口启用有效的 HTTPS 证书，不暴露 IIS 管理后台、SFTPGo WebAdmin、REST API、登录页或其他协议。SFTPGo WebClient 必须在收件入口所在的绑定上启用。内网 API 用独立监听或网关访问控制，只允许 IIS 所在主机连接。
 
@@ -96,7 +108,7 @@ Register-ScheduledTask -TaskName 'WFQ-TemporaryCabinet-Cleanup' -Action $action 
 | `AllowHttpUpload` | 默认 `false`。只有隔离内网投递使用 HTTP 时设为 `true`；此项不会允许非回环的 HTTP API 地址。 |
 | `ApiKey` | 专用收件用户的密钥，不是该用户密码，也不会发送到浏览器。 |
 
-登录 `/admin.html` 后，可在同页的「外部专属收件」查看已收文件、新建和撤回链接。旧的管理页书签 `/file-cabinet.html` 会跳到该区域。合作方的专属只写链接不变，也不会出现在内网临时共享页。公网代理日志避免记录完整链接地址。
+登录 `/admin.html` 后，可在同页的「外部专属收件」查看或删除单个已收文件、新建和撤回链接。删除文件需要确认，不会删除目录，也不会撤回链接；合作方的链接仍只允许投递。旧的管理页书签 `/file-cabinet.html` 会跳到该区域。公网代理日志避免记录完整链接地址。
 
 ### 同机内网 HTTP
 

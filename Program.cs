@@ -15,6 +15,9 @@ builder.Services.AddFileCabinet(builder.Configuration);
 builder.Services.AddSingleton(sp => new TemporaryCabinet(builder.Configuration,
     builder.Environment.ContentRootPath, root, sp.GetRequiredService<ILogger<TemporaryCabinet>>()));
 builder.Services.AddHostedService<TemporaryCabinet.Cleaner>();
+builder.Services.AddSingleton(sp => new EncryptedCabinet(builder.Configuration,
+    builder.Environment.ContentRootPath, root, sp.GetRequiredService<ILogger<EncryptedCabinet>>()));
+builder.Services.AddHostedService<EncryptedCabinet.Cleaner>();
 
 var app = builder.Build();
 if (cleanupOnly)
@@ -31,6 +34,12 @@ app.Use(async (context, next) =>
 {
     if (context.Request.Path.Equals("/file-cabinet.html", StringComparison.OrdinalIgnoreCase))
         context.Response.Headers.ContentSecurityPolicy = "frame-ancestors 'none'";
+    if (context.Request.Path.Equals("/vault.html", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.Headers.ContentSecurityPolicy = "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+    }
     await next(context);
 });
 app.UseStaticFiles();
@@ -130,6 +139,7 @@ app.MapPost("/api/admin/folder", (HttpRequest request, FolderRequest data) =>
 
 app.MapFileCabinet(IsAdmin);
 TemporaryCabinet.Map(app, IsAdmin);
+EncryptedCabinet.Map(app, IsAdmin);
 app.MapFallbackToFile("index.html");
 app.Run();
 

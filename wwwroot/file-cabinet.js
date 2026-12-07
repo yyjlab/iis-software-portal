@@ -101,6 +101,24 @@ async function listFiles(path) {
         }
         row.insertCell().textContent = formatSize(item.size);
         row.insertCell().textContent = dateFormat.format(new Date(item.modifiedAt));
+        const actions = row.insertCell();
+        if (!item.isDirectory) {
+            const remove = button("删除", async () => {
+                if (!window.confirm("删除已收文件「" + item.name + "」？删除后不能从这里恢复。")) return;
+                remove.disabled = true;
+                try {
+                    await api("/items/delete", { path: item.path, size: item.size, modifiedAt: item.modifiedAt });
+                    row.remove();
+                    byId("empty").hidden = fileList.rows.length > 0;
+                    notice("文件已删除。");
+                } finally {
+                    remove.disabled = false;
+                }
+            });
+            remove.classList.add("danger");
+            remove.setAttribute("aria-label", "删除 " + item.name);
+            actions.append(remove);
+        }
     }
     byId("empty").hidden = data.items.length > 0;
 }

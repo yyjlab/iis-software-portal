@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>管理后台 · WFQ</title>
-  <link rel="stylesheet" href="/styles.css?v=3">
-  <link rel="stylesheet" href="/file-cabinet.css?v=3">
-  <script src="/admin.js?v=4" type="module"></script>
+  <link rel="stylesheet" href="/styles.css?v=5">
+  <link rel="stylesheet" href="/file-cabinet.css?v=4">
+  <script src="/admin.js?v=6" type="module"></script>
 </head>
 <body class="admin-page">
   <header class="topbar">
@@ -54,6 +54,23 @@
             <p id="cabinet-empty" class="admin-empty" hidden>暂无共享内容</p>
           </section>
         </div>
+        <div class="admin-tray">
+          <section class="admin-card" aria-labelledby="vault-admin-title">
+            <div class="admin-section-heading">
+              <h2 id="vault-admin-title">加密柜</h2>
+              <button id="vault-admin-refresh" class="ghost" type="button">刷新</button>
+            </div>
+            <form id="vault-admin-form" hidden>
+              <label for="vault-admin-minutes">新内容保留</label>
+              <input id="vault-admin-minutes" type="number" min="1" max="10080" step="1" required>
+              <span>分钟</span>
+              <button id="vault-admin-save" class="primary" type="submit">保存</button>
+            </form>
+            <p id="vault-admin-status" class="admin-status" role="status"></p>
+            <ul id="vault-admin-items" class="admin-items" aria-label="加密柜共享内容"></ul>
+            <p id="vault-admin-empty" class="admin-empty" hidden>暂无共享内容</p>
+          </section>
+        </div>
         </div>
         <section id="external-intake" class="admin-intake" aria-labelledby="intake-title">
           <div class="admin-section-heading intake-heading">
@@ -68,7 +85,7 @@
                 <nav id="intake-path" class="intake-path" aria-label="当前收件目录"></nav>
                 <div class="intake-table">
                   <table>
-                    <thead><tr><th scope="col">名称</th><th scope="col">大小</th><th scope="col">修改时间</th></tr></thead>
+                    <thead><tr><th scope="col">名称</th><th scope="col">大小</th><th scope="col">修改时间</th><th scope="col">操作</th></tr></thead>
                     <tbody id="intake-file-list"></tbody>
                   </table>
                 </div>

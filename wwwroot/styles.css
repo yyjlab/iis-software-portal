@@ -33,6 +33,14 @@
   .cabinet-entry { padding-inline-end: 9px; }
 }
 @media (prefers-reduced-motion: reduce) { .cabinet-entry { transition: none; } }
+.cabinet-entry[aria-current="page"] { box-shadow: inset 0 0 0 1px #abc4f0; }
+.vault-entry { color: #fff; background: #49358f; border-color: #49358f; }
+.vault-entry .cabinet-entry-icon { color: #fff; background: #ffffff24; box-shadow: none; }
+.vault-entry:hover { background: #392675; border-color: #392675; }
+.vault-entry[aria-current="page"] { box-shadow: inset 0 0 0 1px #ad9de0; }
+@media (max-width: 440px) {
+  .topbar:has(.vault-entry) { height: auto; min-height: 68px; flex-wrap: wrap; column-gap: 12px; row-gap: 6px; padding-block: 8px; }
+}
 
 .admin-home { white-space: nowrap; color: #174bb7; background: #edf4ff; padding: 9px 14px; border-radius: 999px; font-size: 14px; font-weight: 650; }
 .admin-home:hover { background: #dceaff; }
@@ -47,9 +55,9 @@
 .admin-folder { border-top: 1px solid #eaf0fa; padding-top: 16px; }
 .admin-status { margin: 12px 0 0; color: #3f587d; font-size: 13px; }
 .admin-status:empty { display: none; }
-#retention-form:not([hidden]) { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 0 4px; font-size: 14px; }
-#retention { width: 80px; padding: 7px; border: 1px solid #d9e5f8; border-radius: 8px; font: inherit; }
-#retention-save { width: auto; min-height: 36px; padding: 5px 16px; border-radius: 999px; }
+:is(#retention-form,#vault-admin-form):not([hidden]) { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 0 4px; font-size: 14px; }
+:is(#retention,#vault-admin-minutes) { width: 80px; padding: 7px; border: 1px solid #d9e5f8; border-radius: 8px; font: inherit; }
+:is(#retention-save,#vault-admin-save) { width: auto; min-height: 36px; padding: 5px 16px; border-radius: 999px; }
 .admin-items { padding: 0; margin: 14px 0 0; list-style: none; }
 .admin-items li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #ebf0f8; padding: 12px 0; }
 .admin-items strong { display: block; overflow-wrap: anywhere; font-size: 14px; }
